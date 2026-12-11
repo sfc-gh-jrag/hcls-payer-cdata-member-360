@@ -1,0 +1,42 @@
+version: 2
+
+name: MEMBER360_APP
+database: MEMBER_360
+schema: APP
+query_warehouse: M360_APP_WH
+
+label: "Member 360"
+description: "One governed, multimodal, time-aware view of each member, with team agents, an identity steward queue and live updates."
+icon: "public/icon.svg"
+
+ignore:
+  - node_modules
+  - .env*
+  - __pycache__
+  - "*.pyc"
+  - .next
+  - .git
+  - snowflake.log
+  - __tests__
+
+install:
+  commands:
+    - ["npm", "ci", "--include=dev"]
+
+build:
+  commands:
+    - ["npm", "run", "build"]
+    - ["cp", "-r", ".next/static", ".next/standalone/.next/static"]
+    - ["cp", "-r", "public", ".next/standalone/public"]
+    - ["rm", "-rf", "node_modules"]
+
+run:
+  command: ["node", ".next/standalone/server.js"]
+
+health_check: /status
+
+environment_variables:
+  - name: HOT_WAREHOUSE
+    value: "M360_INTERACTIVE_WH"
+  - name: SNOWFLAKE_WAREHOUSE
+    value: "M360_APP_WH"

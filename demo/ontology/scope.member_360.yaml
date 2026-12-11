@@ -1,0 +1,21 @@
+business_domain: MEMBER_360
+managing_domain_id: "116324237573"
+status: active
+warehouse: M360_AI_WH
+sources:
+  - name: semantic_views
+    type: snowflake_content
+    enabled: true
+    rules:
+      - type: pattern
+        pattern: MEMBER_360.CORE.SV_MEMBER_360_CORE
+        user_prompt: "Member 360 semantic views"
+      - type: pattern
+        pattern: MEMBER_360.DERIVED_CARE_MGMT.SV_CARE_MANAGEMENT
+        user_prompt: "Member 360 semantic views"
+      - type: pattern
+        pattern: MEMBER_360.DERIVED_UM.SV_UTILIZATION_MGMT
+        user_prompt: "Member 360 semantic views"
+      - type: pattern
+        pattern: MEMBER_360.DERIVED_QUALITY.SV_STARS_QUALITY
+        user_prompt: "Member 360 semantic views"

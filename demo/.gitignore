@@ -1,0 +1,15 @@
+.DS_Store
+__pycache__/
+*.pyc
+.env
+.env.*
+*.p8
+*.pem
+config.toml
+connections.toml
+.deploy-logs/
+app/node_modules/
+app/.next/
+app/output/
+app/tsconfig.tsbuildinfo
+app/snowflake.log
