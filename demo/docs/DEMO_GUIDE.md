@@ -94,6 +94,7 @@ throughout.
 - Refine one action with a comment ("make it a nurse call within 48 hours"); the agent rewrites it and keeps the earlier version.
 - Approve a home health referral. With Salesforce connected it becomes a Case; click the record link.
 - Ask the agent a question about James. It already knows which member you are looking at, and it streams its reasoning as it works.
+- Ask it to traverse: "Tell me about claim CLM-S117 and every event connected to it." The semantic views carry the member timeline with every event's source ID, so the agent resolves the claim and walks to the same-day lab, the care note two days later and the refills that followed.
 
 ### 4. Govern and transform (8 min)
 

@@ -52,17 +52,26 @@ CREATE OR REPLACE SEMANTIC VIEW MEMBER_360.DERIVED_CARE_MGMT.SV_CARE_MANAGEMENT
     member AS MEMBER_360.CORE.MEMBER PRIMARY KEY (MEMBER_ID) COMMENT = 'Golden member hub',
     gap AS MEMBER_360.CORE.CARE_GAP PRIMARY KEY (MEMBER_ID, MEASURE) WITH SYNONYMS = ('care gaps','open gaps') COMMENT = 'Open quality/care gaps',
     signal AS MEMBER_360.CORE.MEMBER_SIGNAL COMMENT = 'AI-derived risk and SDOH signals from calls, documents and video (as-of stamped)',
-    encounter AS MEMBER_360.CORE.ENCOUNTER_EVENT PRIMARY KEY (EVENT_ID) COMMENT = 'Real-time ADT admit/discharge events',
-    rx AS MEMBER_360.CORE.RX_FILL PRIMARY KEY (RX_CLAIM_ID) COMMENT = 'Pharmacy fills'
+    encounter AS MEMBER_360.CORE.ENCOUNTER_EVENT PRIMARY KEY (EVENT_ID) COMMENT = 'Real-time ADT admit, discharge and ED events',
+    rx AS MEMBER_360.CORE.RX_FILL PRIMARY KEY (RX_CLAIM_ID) COMMENT = 'Pharmacy fills',
+    claim AS MEMBER_360.CORE.CLAIM_VERSIONED PRIMARY KEY (CLAIM_ID, RECORD_VERSION) WITH SYNONYMS = ('claims','medical claims')
+      COMMENT = 'Medical claims, every version kept. Filter IS_LATEST = TRUE for the current version of each claim.',
+    auth AS MEMBER_360.CORE.PRIOR_AUTH PRIMARY KEY (AUTH_ID) WITH SYNONYMS = ('prior authorization','PA') COMMENT = 'Prior authorization requests',
+    timeline AS MEMBER_360.CORE.MEMBER_TIMELINE WITH SYNONYMS = ('events','member timeline','history')
+      COMMENT = 'Every event for a member in one table (claims, ADT, prior auths, fills, labs, gaps, notes, AI signals, coverage). event_ref (SOURCE_REF) is the source record ID (claim CLM-..., ADT event, auth PA-..., Rx fill, lab, note, or the file behind an AI signal), so any ID resolves here. To find events connected to one event, take its member and EVENT_TS and list that member''s events within a few days before and after, across lanes.'
   )
   RELATIONSHIPS (
     gap_member AS gap (MEMBER_ID) REFERENCES member,
     signal_member AS signal (MEMBER_ID) REFERENCES member,
     encounter_member AS encounter (MEMBER_ID) REFERENCES member,
-    rx_member AS rx (MEMBER_ID) REFERENCES member
+    rx_member AS rx (MEMBER_ID) REFERENCES member,
+    claim_member AS claim (MEMBER_ID) REFERENCES member,
+    auth_member AS auth (MEMBER_ID) REFERENCES member,
+    timeline_member AS timeline (MEMBER_ID) REFERENCES member
   )
   FACTS (
-    rx.days_supply AS DAYS_SUPPLY
+    rx.days_supply AS DAYS_SUPPLY,
+    claim.billed_amt AS BILLED_AMT COMMENT = 'Billed amount for this claim version'
   )
   DIMENSIONS (
     member.member_id AS MEMBER_ID COMMENT = 'Golden member ID',
@@ -76,33 +85,65 @@ CREATE OR REPLACE SEMANTIC VIEW MEMBER_360.DERIVED_CARE_MGMT.SV_CARE_MANAGEMENT
     signal.next_best_action AS NEXT_BEST_ACTION,
     signal.source_modality AS SOURCE_MODALITY COMMENT = 'AUDIO, VIDEO, DOCUMENT',
     signal.evidence_dt AS EVIDENCE_DT,
-    encounter.event_type AS EVENT_TYPE COMMENT = 'ADMIT, DISCHARGE',
+    signal.source_ref AS SOURCE_REF WITH SYNONYMS = ('source file') COMMENT = 'File the signal was derived from (call, document or video)',
+    encounter.adt_event_id AS EVENT_ID WITH SYNONYMS = ('ADT event id','encounter id'),
+    encounter.event_type AS EVENT_TYPE COMMENT = 'ADMIT, DISCHARGE, ED_VISIT',
     encounter.facility AS FACILITY,
     encounter.event_ts AS EVENT_TS,
+    encounter.encounter_dx AS DX_DESC,
+    rx.rx_claim_id AS RX_CLAIM_ID WITH SYNONYMS = ('pharmacy claim id','fill id'),
     rx.drug_name AS DRUG_NAME,
     rx.drug_class AS DRUG_CLASS,
     rx.fill_dt AS FILL_DT,
-    rx.runout_dt AS RUNOUT_DT COMMENT = 'Date supply runs out'
+    rx.runout_dt AS RUNOUT_DT COMMENT = 'Date supply runs out',
+    claim.claim_id AS CLAIM_ID WITH SYNONYMS = ('claim number') COMMENT = 'Medical claim ID, e.g. CLM-S117',
+    claim.record_version AS RECORD_VERSION,
+    claim.is_latest AS IS_LATEST COMMENT = 'TRUE for the current version of each claim',
+    claim.service_dt AS SERVICE_DT WITH SYNONYMS = ('date of service'),
+    claim.claim_dx_code AS DX_CODE WITH SYNONYMS = ('diagnosis code','ICD-10'),
+    claim.claim_dx AS DX_DESC WITH SYNONYMS = ('claim diagnosis'),
+    claim.place_of_service AS PLACE_OF_SERVICE COMMENT = 'OFFICE, OUTPATIENT, ER, INPATIENT, TELEHEALTH',
+    claim.claim_status AS CLAIM_STATUS,
+    auth.auth_id AS AUTH_ID WITH SYNONYMS = ('prior auth id','PA number'),
+    auth.auth_service AS SERVICE_DESC WITH SYNONYMS = ('requested service'),
+    auth.auth_status AS STATUS COMMENT = 'APPROVED, DENIED, PENDED',
+    auth.request_dt AS REQUEST_DT,
+    timeline.event_ref AS SOURCE_REF WITH SYNONYMS = ('event id','record id','source id') COMMENT = 'Source record ID of the event: claim, ADT event, auth, fill, lab, note ID, or the file behind an AI signal',
+    timeline.timeline_event_type AS EVENT_TYPE COMMENT = 'CLAIM, ADT_ADMIT, ADT_DISCHARGE, ADT_ED_VISIT, PRIOR_AUTH, RX_FILL, LAB, NOTE, AI_SIGNAL, GAP_OPENED, GAP_CLOSED, ...',
+    timeline.lane AS LANE COMMENT = 'MEDICAL_CLAIMS, HOSPITAL, PRIOR_AUTH, PHARMACY, LABS, CARE_GAPS, NOTES, CALLS, VIDEO, DOCUMENTS, COVERAGE, PCP, ADDRESS',
+    timeline.modality AS MODALITY COMMENT = 'STRUCTURED, STREAM, FILE, TEXT, AUDIO, VIDEO, DOCUMENT',
+    timeline.event_time AS EVENT_TS WITH SYNONYMS = ('when it happened'),
+    timeline.known_from AS KNOWN_FROM_TS COMMENT = 'When the plan first knew about the event (bitemporal)',
+    timeline.summary AS SUMMARY COMMENT = 'One-line description of the event'
   )
   METRICS (
     member.member_count AS COUNT(DISTINCT member.MEMBER_ID),
     gap.open_gaps AS COUNT_IF(gap.STATUS = 'OPEN') WITH SYNONYMS = ('open care gaps'),
     signal.high_risk_members AS COUNT(DISTINCT IFF(signal.RISK_LEVEL = 'HIGH', signal.MEMBER_ID, NULL)),
     encounter.discharges AS COUNT_IF(encounter.EVENT_TYPE = 'DISCHARGE'),
-    rx.fills AS COUNT(rx.RX_CLAIM_ID)
+    rx.fills AS COUNT(rx.RX_CLAIM_ID),
+    claim.inpatient_admits AS COUNT_IF(claim.IS_LATEST AND claim.PLACE_OF_SERVICE = 'INPATIENT'),
+    claim.er_visits AS COUNT_IF(claim.IS_LATEST AND claim.PLACE_OF_SERVICE = 'ER'),
+    auth.pended_auths AS COUNT_IF(auth.STATUS = 'PENDED'),
+    timeline.event_count AS COUNT(timeline.SOURCE_REF) WITH SYNONYMS = ('number of events')
   )
-  COMMENT = 'Care management domain: gaps, AI risk/SDOH signals, real-time ADT, pharmacy. Built on the Member 360 core keys.';
+  COMMENT = 'Care management domain: gaps, AI risk and SDOH signals, real-time ADT, claims, prior auths, pharmacy, and the full member timeline with source IDs for drilling from any event to its connected events. Built on the Member 360 core keys.';
 
 CREATE OR REPLACE SEMANTIC VIEW MEMBER_360.DERIVED_UM.SV_UTILIZATION_MGMT
   TABLES (
     member AS MEMBER_360.CORE.MEMBER PRIMARY KEY (MEMBER_ID) COMMENT = 'Golden member hub',
     auth AS MEMBER_360.CORE.PRIOR_AUTH PRIMARY KEY (AUTH_ID) WITH SYNONYMS = ('prior authorization','PA','auth requests') COMMENT = 'Prior authorization requests',
     claim AS MEMBER_360.CORE.CLAIM_VERSIONED PRIMARY KEY (CLAIM_ID, RECORD_VERSION) WITH SYNONYMS = ('claims','medical claims')
-      COMMENT = 'Bitemporal claim versions. Use IS_LATEST = TRUE for current view; KNOWN_FROM_TS/KNOWN_TO_TS for as-known-at.'
+      COMMENT = 'Bitemporal claim versions. Use IS_LATEST = TRUE for current view; KNOWN_FROM_TS/KNOWN_TO_TS for as-known-at.',
+    encounter AS MEMBER_360.CORE.ENCOUNTER_EVENT PRIMARY KEY (EVENT_ID) COMMENT = 'Real-time ADT admit, discharge and ED events',
+    timeline AS MEMBER_360.CORE.MEMBER_TIMELINE WITH SYNONYMS = ('events','member timeline','history')
+      COMMENT = 'Every event for a member in one table (claims, ADT, prior auths, fills, labs, gaps, notes, AI signals, coverage). event_ref (SOURCE_REF) is the source record ID (claim, ADT event, auth, fill, lab, note, or the file behind an AI signal). To find events connected to one event, take its member and EVENT_TS and list that member''s events within a few days before and after, across lanes.'
   )
   RELATIONSHIPS (
     auth_member AS auth (MEMBER_ID) REFERENCES member,
-    claim_member AS claim (MEMBER_ID) REFERENCES member
+    claim_member AS claim (MEMBER_ID) REFERENCES member,
+    encounter_member AS encounter (MEMBER_ID) REFERENCES member,
+    timeline_member AS timeline (MEMBER_ID) REFERENCES member
   )
   FACTS (
     claim.billed_amt AS BILLED_AMT COMMENT = 'Billed amount for this claim version'
@@ -110,6 +151,7 @@ CREATE OR REPLACE SEMANTIC VIEW MEMBER_360.DERIVED_UM.SV_UTILIZATION_MGMT
   DIMENSIONS (
     member.member_id AS MEMBER_ID,
     member.lob AS LOB WITH SYNONYMS = ('line of business'),
+    auth.auth_id AS AUTH_ID WITH SYNONYMS = ('prior auth id','PA number'),
     auth.auth_service AS SERVICE_DESC WITH SYNONYMS = ('requested service'),
     auth.auth_status AS STATUS COMMENT = 'APPROVED, DENIED, PENDED',
     auth.request_dt AS REQUEST_DT,
@@ -122,7 +164,17 @@ CREATE OR REPLACE SEMANTIC VIEW MEMBER_360.DERIVED_UM.SV_UTILIZATION_MGMT
     claim.dx_code AS DX_CODE WITH SYNONYMS = ('diagnosis code','ICD-10'),
     claim.dx_desc AS DX_DESC WITH SYNONYMS = ('diagnosis'),
     claim.place_of_service AS PLACE_OF_SERVICE COMMENT = 'OFFICE, OUTPATIENT, ER, INPATIENT, TELEHEALTH',
-    claim.claim_status AS CLAIM_STATUS
+    claim.claim_status AS CLAIM_STATUS,
+    encounter.adt_event_id AS EVENT_ID WITH SYNONYMS = ('ADT event id','encounter id'),
+    encounter.event_type AS EVENT_TYPE COMMENT = 'ADMIT, DISCHARGE, ED_VISIT',
+    encounter.facility AS FACILITY,
+    encounter.event_ts AS EVENT_TS,
+    timeline.event_ref AS SOURCE_REF WITH SYNONYMS = ('event id','record id','source id') COMMENT = 'Source record ID of the event',
+    timeline.timeline_event_type AS EVENT_TYPE COMMENT = 'CLAIM, ADT_ADMIT, ADT_DISCHARGE, ADT_ED_VISIT, PRIOR_AUTH, RX_FILL, LAB, NOTE, AI_SIGNAL, ...',
+    timeline.lane AS LANE,
+    timeline.event_time AS EVENT_TS WITH SYNONYMS = ('when it happened'),
+    timeline.known_from AS KNOWN_FROM_TS COMMENT = 'When the plan first knew about the event (bitemporal)',
+    timeline.summary AS SUMMARY COMMENT = 'One-line description of the event'
   )
   METRICS (
     auth.auth_requests AS COUNT(auth.AUTH_ID),
@@ -130,9 +182,10 @@ CREATE OR REPLACE SEMANTIC VIEW MEMBER_360.DERIVED_UM.SV_UTILIZATION_MGMT
     auth.pended_auths AS COUNT_IF(auth.STATUS = 'PENDED'),
     claim.total_billed_current AS SUM(IFF(claim.IS_LATEST, claim.BILLED_AMT, 0)) COMMENT = 'Billed $ on current claim versions only',
     claim.inpatient_admits AS COUNT_IF(claim.IS_LATEST AND claim.PLACE_OF_SERVICE = 'INPATIENT'),
-    claim.er_visits AS COUNT_IF(claim.IS_LATEST AND claim.PLACE_OF_SERVICE = 'ER')
+    claim.er_visits AS COUNT_IF(claim.IS_LATEST AND claim.PLACE_OF_SERVICE = 'ER'),
+    timeline.event_count AS COUNT(timeline.SOURCE_REF) WITH SYNONYMS = ('number of events')
   )
-  COMMENT = 'Utilization management domain: prior auth and bitemporal claims (as-known-at). Built on the Member 360 core keys.';
+  COMMENT = 'Utilization management domain: prior auth, bitemporal claims (as-known-at), ADT encounters and the full member timeline with source IDs. Built on the Member 360 core keys.';
 
 CREATE OR REPLACE SEMANTIC VIEW MEMBER_360.DERIVED_QUALITY.SV_STARS_QUALITY
   TABLES (
