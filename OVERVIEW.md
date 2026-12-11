@@ -14,7 +14,8 @@ governed place to look.
 
 - **One member, mastered.** Records from every source are matched into a golden member ID, with a data steward queue for the uncertain matches.
 - **One governed data product.** A core product in open Iceberg tables with full history (SCD2 and bitemporal claims), and derived products for care management, utilization management and Stars, built on the core rather than copied from it.
-- **Multimodal AI context.** Cortex AI transcribes calls and video, reads faxes and PDFs, extracts fields, and turns them into member signals and next best actions on a single timeline, searchable with Cortex Search.
+- **AI-powered data engineering.** Cortex AI functions run inside the pipeline: `AI_TRANSCRIBE` for calls and telehealth video, `AI_PARSE_DOCUMENT` and `AI_EXTRACT` for faxes and PDFs, `AI_COMPLETE` for member signals and next best actions, and `AI_MULTI_EMBED` for native video clip embeddings.
+- **A context layer for agents.** Semantic views for the core and each division, Cortex Search over all member evidence and medical policies, and a Business Ontology in Cortex Sense, so every agent shares one meaning of a member, a gap or a risk.
 - **Agents with a human in the loop.** Team agents (care, UM, Stars, steward) answer questions about the member on screen; proposed actions are approved, refined or rejected by a person, and approved ones can become Salesforce Tasks or Cases through an MCP connector.
 - **Governance everywhere.** Tag-based masking, 42 CFR Part 2 and line-of-business row access, data quality checks and a data contract apply in the app, the agents, semantic views and other Iceberg engines alike.
 - **Live.** Streaming and batch scenarios land new events that reach the app within about a minute.

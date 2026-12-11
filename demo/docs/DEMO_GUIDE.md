@@ -77,7 +77,9 @@ claims; 25 in total, never repeated until Reset).
 ### 1. The problem (2 min)
 
 Open **Architecture**. "Your member data lives in a dozen systems, each with its own ID. Here is the same data as
-one product." Point at the flow: land, master, core and derived products, AI context, serve, governed throughout.
+one product." Point at the flow: land, master identity, AI-powered data engineering (calls, faxes and video become
+rows), core and derived data products, the context layer (semantic views, Cortex Search, business ontology), governed
+throughout.
 
 ### 2. Activate data (8 min)
 

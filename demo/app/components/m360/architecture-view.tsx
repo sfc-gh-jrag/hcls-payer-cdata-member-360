@@ -3,7 +3,7 @@
 import { str, useLive, useServed, type Row } from '@/components/m360/shared';
 import { ArchDiagram } from '@/components/m360/arch-diagram';
 import {
-  ArrowDown, ArrowRight, Bot, Cloud, Database, FileAudio, Fingerprint, Gauge, GitBranch, KeyRound, Layers, LayoutDashboard,
+  ArrowDown, Bot, Cloud, Database, FileAudio, Fingerprint, GitBranch, KeyRound, Layers, LayoutDashboard,
   Package, Radio, ShieldCheck, Sparkles, Store, Workflow,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -52,7 +52,19 @@ const LAYERS: Layer[] = [
     why: 'Without one ID, a member looks like three different people to care, UM and quality teams.',
   },
   {
-    id: 'core', step: '4', title: 'Core data product', icon: Layers, color: 'var(--primary)',
+    id: 'aieng', step: '4', title: 'AI-powered data engineering', icon: Sparkles, color: 'var(--m-ai)',
+    plain: 'Cortex AI functions turn calls, faxes, PDFs and telehealth video into rows, as part of the pipeline.',
+    objects: [
+      { name: 'AI_TRANSCRIBE', what: 'Call audio and telehealth video to text (CORE.MEDIA_TRANSCRIPT)' },
+      { name: 'AI_PARSE_DOCUMENT', what: 'Faxes and PDFs to text with layout (CORE.DOC_TEXT)' },
+      { name: 'AI_EXTRACT', what: 'Document fields: request, diagnosis, urgency, author (CORE.DOC_EXTRACT)' },
+      { name: 'AI_COMPLETE (JSON schema)', what: 'Risk level, clinical risk, social barriers and next best action per file (CORE.MEMBER_SIGNAL)' },
+      { name: 'AI_MULTI_EMBED (TwelveLabs Marengo)', what: 'Native video clip embeddings, 512-d per segment (CORE.VIDEO_SEGMENT)' },
+    ],
+    why: 'Most of what explains risk (no ride, no scale, lives alone) is only in notes, calls and video. Every AI output carries its source file, model and as-of time.',
+  },
+  {
+    id: 'core', step: '5', title: 'Core data product', icon: Layers, color: 'var(--primary)',
     plain: 'Clean, conformed member data in open Iceberg format, with full history.',
     objects: [
       { name: 'CORE.MEMBER, ENROLLMENT_SPAN, MEMBER_DEMOGRAPHIC, PROVIDER', what: 'Who the member is, coverage, PCP, risk' },
@@ -64,19 +76,7 @@ const LAYERS: Layer[] = [
     why: 'One governed version of the truth that refreshes itself, and that other tools can read in place.',
   },
   {
-    id: 'ai', step: '6', title: 'AI context', icon: Sparkles, color: 'var(--m-ai)',
-    plain: 'AI turns calls, documents and video into structured, searchable facts tied to the member.',
-    objects: [
-      { name: 'AI_TRANSCRIBE', what: 'Call audio and telehealth video to text' },
-      { name: 'AI_PARSE_DOCUMENT + AI_EXTRACT', what: 'Faxes and PDFs to fields (request, diagnosis, urgency)' },
-      { name: 'CORE.MEMBER_SIGNAL', what: 'Risk level, social barriers, next best action, with source file + model version' },
-      { name: 'CS_MEMBER_EVIDENCE / CS_POLICIES', what: 'Cortex Search over all member evidence and medical policies' },
-      { name: 'CORE.MEMBER_TIMELINE', what: 'One bitemporal timeline across every lane' },
-    ],
-    why: 'Most of what explains risk (no ride, no scale, lives alone) is only in notes and calls.',
-  },
-  {
-    id: 'products', step: '5', title: 'Derived data products', icon: Package, color: 'var(--accent-blue)',
+    id: 'products', step: '6', title: 'Derived data products', icon: Package, color: 'var(--accent-blue)',
     plain: 'One core Member 360 product, and division products built on it for care, UM and Stars.',
     objects: [
       { name: 'Core product: CORE.SV_MEMBER_360_CORE', what: 'Member, coverage, claims, Rx, labs, gaps, signals: the shared definition everyone uses' },
@@ -88,22 +88,22 @@ const LAYERS: Layer[] = [
     why: 'Divisions build on the core instead of copying it, so a fix in core reaches every team.',
   },
   {
-    id: 'serve', step: '7', title: 'Serve fast', icon: Gauge, color: 'var(--success)',
-    plain: 'App-shaped tables answer one member in well under a second.',
+    id: 'context', step: '7', title: 'Context layer', icon: Workflow, color: 'var(--success)',
+    plain: 'The business meaning agents and apps reason over: semantics, search and the ontology.',
     objects: [
-      { name: 'APP.MEMBER_CARD / MEMBER_TIMELINE / MEMBER_SIGNAL', what: 'Clustered by member ID, refreshed every minute' },
-      { name: 'M360_INTERACTIVE_WH', what: 'Interactive warehouse for point lookups (falls back to M360_APP_WH)' },
-      { name: 'Pooled persona sessions', what: 'The app keeps one session per role; parallel queries per view' },
+      { name: 'Semantic views', what: 'CORE.SV_MEMBER_360_CORE + SV_CARE_MANAGEMENT, SV_UTILIZATION_MGMT, SV_STARS_QUALITY' },
+      { name: 'Cortex Search', what: 'CS_MEMBER_EVIDENCE (notes, transcripts, documents; filter by member and Part 2) and CS_POLICIES' },
+      { name: 'Business ontology (Cortex Sense)', what: 'Member 360 concepts, metrics and relationships in the MEMBER_360.CONTEXT workspace' },
+      { name: 'CORE.MEMBER_TIMELINE', what: 'One bitemporal timeline across every lane, the shared view of the member' },
     ],
-    why: 'Care managers click through members all day; a slow screen is an unused screen.',
+    why: 'Agents answer correctly only when they share one definition of a member, a gap or a risk, and can search the evidence behind it.',
   },
   {
     id: 'consume', step: '8', title: 'Use it', icon: LayoutDashboard, color: 'var(--warning)',
     plain: 'People, agents and other systems use the same governed product.',
     objects: [
-      { name: 'Member 360 app (this app)', what: 'Snowflake App Runtime, Next.js; role-aware summary and next best actions' },
-      { name: 'Semantic views', what: 'SV_MEMBER_360_CORE + care management, UM and Stars division views' },
-      { name: 'Cortex Agents', what: 'Care, UM, Stars, Steward and Front Door agents (REST, streamed, threads)' },
+      { name: 'Member 360 app (this app)', what: 'Snowflake App Runtime, Next.js; reads clustered APP.* tables on an interactive warehouse for sub-second panels' },
+      { name: 'Cortex Agents', what: 'Care, UM, Stars, Steward and Front Door agents over the context layer (REST, streamed, threads)' },
       { name: 'Salesforce via MCP', what: 'Approved actions become Salesforce Tasks / Cases (CARE_MGMT_SF_AGENT)' },
       { name: 'Internal Marketplace listing', what: 'Data product shared to other teams with a contract' },
     ],
@@ -125,7 +125,7 @@ const JOURNEY: { at: string; layer: string; text: string }[] = [
   { at: '0 s', layer: 'Land', text: 'The hospital sends a DISCHARGE event; it is inserted into LANDING.ADT_EVENT.' },
   { at: '≤ 60 s', layer: 'Core', text: 'CORE.ENCOUNTER_EVENT (Iceberg dynamic table) picks it up on its next refresh.' },
   { at: '≤ 60 s', layer: 'Timeline', text: 'CORE.MEMBER_TIMELINE adds it to the HOSPITAL lane with EVENT_TS and KNOWN_FROM_TS.' },
-  { at: '≤ 2 min', layer: 'Serve', text: 'APP.MEMBER_TIMELINE refreshes; the app sees it on its next poll and the mark pulses.' },
+  { at: '≤ 2 min', layer: 'App', text: 'APP.MEMBER_TIMELINE refreshes; the app sees it on its next poll and the mark pulses.' },
   { at: 'On view', layer: 'AI', text: 'The role brief re-reads the governed record and AI_COMPLETE writes a new summary and next best actions.' },
   { at: 'Click', layer: 'Act', text: 'The care manager approves "Expedite home health"; it is logged, then created as a Salesforce Case via MCP.' },
 ];

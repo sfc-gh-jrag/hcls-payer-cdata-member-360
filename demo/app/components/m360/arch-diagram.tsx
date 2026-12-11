@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react';
 
 /**
  * Animated architecture diagram, left to right:
- * sources -> [Snowflake account: Land -> Master identity -> Data products (core feeds derived) ->
- * AI context -> Serve fast] -> consumers, with Horizon governance underneath. Iceberg paths are dashed
+ * sources -> [Snowflake account: Land -> Master identity -> AI-powered data engineering -> Data products (core feeds
+ * derived) -> Context layer] -> consumers, with Horizon governance underneath. Iceberg paths are dashed
  * "read in place" links. Packets flow along every connector; Live mode speeds them up. Boxes are buttons
  * that select the matching layer (onSelect). Static under reduced motion.
  */
@@ -18,7 +18,7 @@ type NodeDef = {
 
 const C = {
   src: 'var(--muted-foreground)', land: 'var(--m-stream)', id: 'var(--accent-blue)', core: 'var(--primary)',
-  prod: 'var(--accent-blue)', ai: 'var(--m-ai)', serve: 'var(--success)', use: 'var(--warning)', sf: '#0176D3', ice: '#29B5E8',
+  prod: 'var(--accent-blue)', ai: 'var(--m-ai)', ctx: 'var(--success)', use: 'var(--warning)', sf: '#0176D3', ice: '#29B5E8',
 };
 
 const ROW = (i: number) => 112 + i * 56;
@@ -35,11 +35,13 @@ const SOURCES: NodeDef[] = [
 const TOP = 140;
 const H = 290;
 
-const LAND: NodeDef = { id: 'land', icon: 'stream', layer: 'ingest', x: 244, y: TOP + 50, w: 118, h: 190, title: 'Land', sub: ['LANDING.* · stream', 'COPY INTO', 'file stages', 'Iceberg: read', 'in place'], color: C.land, kind: 'stage', badge: 'ZERO COPY' };
-const IDENTITY: NodeDef = { id: 'identity', icon: 'users_composed', layer: 'identity', x: 378, y: TOP + 50, w: 118, h: 190, title: 'Master identity', sub: ['Jaro-Winkler match', 'block + score', 'steward queue', 'golden ID'], color: C.id, kind: 'stage' };
+const LAND: NodeDef = { id: 'land', icon: 'stream', layer: 'ingest', x: 244, y: TOP + 50, w: 104, h: 190, title: 'Land', sub: ['LANDING.* · stream', 'COPY INTO', 'file stages', 'Iceberg: read', 'in place'], color: C.land, kind: 'stage', badge: 'ZERO COPY' };
+const IDENTITY: NodeDef = { id: 'identity', icon: 'users_composed', layer: 'identity', x: 360, y: TOP + 50, w: 104, h: 190, title: 'Master identity', sub: ['Jaro-Winkler', 'block + score', 'steward queue', 'golden ID'], color: C.id, kind: 'stage' };
+// AI functions that turn calls, faxes and video into rows, before the data products
+const AIENG: NodeDef = { id: 'aieng', icon: 'snowflake_cortex', layer: 'aieng', x: 476, y: TOP + 30, w: 128, h: 230, title: 'AI-powered\ndata engineering', sub: ['AI_TRANSCRIBE', 'audio + video to text', 'AI_PARSE_DOCUMENT', 'AI_EXTRACT', 'AI_COMPLETE', 'AI_MULTI_EMBED', 'video clips (Marengo)'], color: C.ai, kind: 'stage' };
 
-// Data products block (replaces "Core domains"): core on top, derived under it
-const PB = { x: 512, y: TOP, w: 172, h: H };
+// Data products block: core on top, derived under it
+const PB = { x: 618, y: TOP, w: 172, h: H };
 const CORE: NodeDef = { id: 'pcore', icon: 'iceberg_tables', layer: 'core', x: PB.x + 10, y: PB.y + 32, w: PB.w - 20, h: 82, title: 'Core', sub: ['SV_MEMBER_360_CORE', '13 Iceberg dynamic tables', 'bitemporal · SCD2', 'contract · 12 DQ checks'], color: C.core, kind: 'item', badge: 'ICEBERG' };
 const DERIVED: NodeDef[] = [
   { id: 'pcm', layer: 'products', x: PB.x + 30, y: PB.y + 146, w: PB.w - 40, h: 40, title: 'Care management', sub: ['SV_CARE_MANAGEMENT'], color: C.prod, kind: 'item' },
@@ -47,16 +49,15 @@ const DERIVED: NodeDef[] = [
   { id: 'pq', layer: 'products', x: PB.x + 30, y: PB.y + 238, w: PB.w - 40, h: 40, title: 'Stars / quality', sub: ['SV_STARS_QUALITY'], color: C.prod, kind: 'item' },
 ];
 
-const AI: NodeDef = { id: 'ai', icon: 'snowflake_cortex', layer: 'ai', x: 704, y: TOP + 50, w: 124, h: 190, title: 'AI context', sub: ['AI_TRANSCRIBE', 'AI_PARSE_DOCUMENT', 'AI_EXTRACT', 'Cortex Search', 'member timeline'], color: C.ai, kind: 'stage' };
-const SERVE: NodeDef = { id: 'serve', icon: 'interactive_warehouse', layer: 'serve', x: 846, y: TOP + 50, w: 128, h: 190, title: 'Serve fast', sub: ['APP.* clustered', 'interactive WH', 'pooled sessions'], color: C.serve, kind: 'stage' };
+// Context layer: what agents and apps reason over (semantics, search, ontology)
+const CTX: NodeDef = { id: 'ctx', icon: 'view', layer: 'context', x: 806, y: TOP + 30, w: 150, h: 230, title: 'Context layer', sub: ['Semantic views', 'core + 3 divisions', 'Cortex Search', 'evidence · policies', 'Business ontology', 'Cortex Sense', 'member timeline'], color: C.ctx, kind: 'stage' };
 
 const CONSUMERS: NodeDef[] = [
   { id: 'c0', icon: 'iceberg', layer: 'core', x: 1012, y: ROW(0), w: 168, h: 48, title: 'Other engines', sub: ['Spark · Trino via Horizon'], color: C.ice, kind: 'consumer', badge: 'ICEBERG', dashed: true },
   { id: 'c1', icon: 'snowflake_native_app', layer: 'consume', x: 1012, y: ROW(1), w: 168, h: 48, title: 'Member 360 app', sub: ['App Runtime · Next.js'], color: C.use, kind: 'consumer' },
   { id: 'c2', icon: 'snowflake_cortex', layer: 'consume', x: 1012, y: ROW(2), w: 168, h: 48, title: 'Cortex Agents', sub: ['care · UM · Stars · steward'], color: C.use, kind: 'consumer' },
-  { id: 'c3', icon: 'view', layer: 'consume', x: 1012, y: ROW(3), w: 168, h: 48, title: 'Semantic views', sub: ['core + 3 divisions'], color: C.use, kind: 'consumer' },
-  { id: 'c4', icon: '3rd_party_apps', layer: 'consume', x: 1012, y: ROW(4), w: 168, h: 48, title: 'Salesforce via MCP', sub: ['approved Tasks / Cases'], color: C.sf, kind: 'consumer' },
-  { id: 'c5', icon: 'snowflake_marketplace', layer: 'consume', x: 1012, y: ROW(5), w: 168, h: 48, title: 'Internal Marketplace', sub: ['data product + contract'], color: C.use, kind: 'consumer' },
+  { id: 'c4', icon: '3rd_party_apps', layer: 'consume', x: 1012, y: ROW(3) + 28, w: 168, h: 48, title: 'Salesforce via MCP', sub: ['approved Tasks / Cases'], color: C.sf, kind: 'consumer' },
+  { id: 'c5', icon: 'snowflake_marketplace', layer: 'consume', x: 1012, y: ROW(4) + 28, w: 168, h: 48, title: 'Internal Marketplace', sub: ['data product + contract'], color: C.use, kind: 'consumer' },
 ];
 
 const GOV = ['Tag-based masking', 'Part 2 row access', 'LOB row access', 'Contract + DMFs', 'AI Guardrails', 'Lineage · freshness'];
@@ -73,23 +74,20 @@ function buildEdges(): Edge[] {
   SOURCES.slice(0, 5).forEach((s, i) => e.push({ id: `e-s${i}`, d: horiz(R(s), L(LAND, 20 + i * 28)), color: C.land }));
   e.push({ id: 'e-ice-in', d: horiz(R(SOURCES[5]), L(LAND, 172)), color: C.ice, dashed: true, slow: true });
   e.push({ id: 'e-p0', d: horiz(R(LAND), L(IDENTITY)), color: C.id });
-  e.push({ id: 'e-p1', d: horiz(R(IDENTITY, 40), L(CORE, 40)), color: C.core });
+  e.push({ id: 'e-p1', d: horiz(R(IDENTITY), L(AIENG)), color: C.ai });
+  e.push({ id: 'e-p2', d: horiz(R(AIENG, 70), L(CORE, 40)), color: C.core });
   // Core feeds each derived product
   DERIVED.forEach((d, i) => e.push({ id: `e-d${i}`, d: `M${CORE.x + 18},${CORE.y + CORE.h} L${CORE.x + 18},${d.y + d.h / 2} L${d.x},${d.y + d.h / 2}`, color: C.prod }));
-  // Core and derived both feed AI context
-  e.push({ id: 'e-a0', d: horiz(R(CORE, 40), L(AI, 34)), color: C.ai });
-  DERIVED.forEach((d, i) => e.push({ id: `e-a${i + 1}`, d: horiz(R(d), L(AI, 100 + i * 28)), color: C.ai }));
-  e.push({ id: 'e-p2', d: horiz(R(AI), L(SERVE)), color: C.serve });
-  CONSUMERS.forEach((c, i) => {
-    if (c.id === 'c0' || c.id === 'c4') return;
-    e.push({ id: `e-c${i}`, d: horiz(R(SERVE, 20 + i * 30), L(c)), color: C.use });
-  });
+  // Core and derived both feed the context layer
+  e.push({ id: 'e-a0', d: horiz(R(CORE, 40), L(CTX, 54)), color: C.ctx });
+  DERIVED.forEach((d, i) => e.push({ id: `e-a${i + 1}`, d: horiz(R(d), L(CTX, 120 + i * 28)), color: C.ctx }));
+  [CONSUMERS[1], CONSUMERS[2], CONSUMERS[4]].forEach((c, i) => e.push({ id: `e-c${i}`, d: horiz(R(CTX, 60 + i * 55), L(c)), color: C.use }));
   // Other engines read the same Iceberg files in place
   const eng = CONSUMERS[0];
   e.push({ id: 'e-ice-out', d: `M${CORE.x + CORE.w / 2},${CORE.y} C${CORE.x + CORE.w / 2},${PB.y - 46} ${eng.x - 160},${eng.y + 24} ${eng.x},${eng.y + 24}`, color: C.ice, dashed: true, slow: true });
   // Agents act in Salesforce only after a human approves
   const ag = CONSUMERS[2];
-  const sf = CONSUMERS[4];
+  const sf = CONSUMERS[3];
   e.push({ id: 'e-sf', d: `M${ag.x + ag.w - 18},${ag.y + ag.h} C${ag.x + ag.w + 20},${ag.y + ag.h + 56} ${sf.x + sf.w + 20},${sf.y - 56} ${sf.x + sf.w - 18},${sf.y}`, color: C.sf, dashed: true });
   return e;
 }
@@ -124,15 +122,19 @@ function Box({ n, active, onSelect }: { n: NodeDef; active: boolean; onSelect: (
   const tx = n.x + (centered ? n.w / 2 : iconLeft ? 36 : 14);
   const anchor = centered ? 'middle' : 'start';
   const small = n.kind === 'item' && n.h < 46;
+  const titleLines = n.title.split('\n');
+  const extra = (titleLines.length - 1) * 16;
   const titleY = n.y + (stage ? 50 : n.kind === 'item' ? (small ? 17 : 20) : 20);
-  const subY = (i: number) => n.y + (stage ? 70 + i * 18 : n.kind === 'item' ? (small ? 31 : 37) + i * 13 : 35 + i * 14);
+  const subY = (i: number) => extra + n.y + (stage ? 70 + i * 18 : n.kind === 'item' ? (small ? 31 : 37) + i * 13 : 35 + i * 14);
   return (
     <g role="button" tabIndex={0} aria-pressed={active} aria-label={`${n.title}: ${n.sub.join(', ')}`} className="cursor-pointer outline-none [&:focus-visible>rect]:stroke-[3]"
       onClick={() => onSelect(n.layer)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(n.layer); } }}>
       <rect x={n.x} y={n.y} width={n.w} height={n.h} rx={stage ? 10 : 8} style={{ fill: 'var(--card)', stroke: n.color }} strokeWidth={active ? 3 : 1.4}
         strokeDasharray={n.dashed ? '5 3' : undefined} className="transition-[stroke-width]" />
       {stage ? <rect x={n.x} y={n.y} width={n.w} height={6} rx={3} style={{ fill: n.color }} /> : <rect x={n.x} y={n.y + 6} width={4} height={n.h - 12} rx={2} style={{ fill: n.color }} />}
-      <text x={tx} y={titleY} textAnchor={anchor} className="font-display" style={{ fill: 'var(--foreground)', fontSize: stage ? 14 : 12, fontWeight: 600 }}>{n.title}</text>
+      <text x={tx} y={titleY} textAnchor={anchor} className="font-display" style={{ fill: 'var(--foreground)', fontSize: stage ? 14 : 12, fontWeight: 600 }}>
+        {titleLines.map((t, i) => <tspan key={t} x={tx} dy={i ? 16 : 0}>{t}</tspan>)}
+      </text>
       {n.sub.map((s, i) => (
         <text key={`${s}-${i}`} x={tx} y={subY(i)} textAnchor={anchor} style={{ fill: 'var(--muted-foreground)', fontSize: stage ? 10.5 : 10 }}>{s}</text>
       ))}
@@ -151,7 +153,7 @@ export function ArchDiagram({ sel, onSelect, live }: { sel: string; onSelect: (l
   const speed = live ? 0.45 : 1;
   return (
     <div className="overflow-x-auto rounded-md border bg-card p-2">
-      <svg viewBox="0 0 1200 600" className="min-w-[860px] w-full" role="img" aria-label="Member 360 architecture: sources and lakehouse Iceberg tables land in a Snowflake account, are matched into one member identity, become a core data product that feeds three derived division products, both of which feed AI context and fast serving, governed by Horizon, to other engines, the app, agents, semantic views, Salesforce and the Marketplace.">
+      <svg viewBox="0 0 1200 600" className="min-w-[860px] w-full" role="img" aria-label="Member 360 architecture: sources and lakehouse Iceberg tables land in a Snowflake account and are matched into one member identity; AI-powered data engineering (AI_TRANSCRIBE, AI_PARSE_DOCUMENT, AI_EXTRACT, AI_COMPLETE, AI_MULTI_EMBED) turns calls, faxes and video into rows; a core data product feeds three derived division products; both feed a context layer of semantic views, Cortex Search and the business ontology; Horizon governs every layer; other engines, the app, agents, Salesforce and the Marketplace consume it.">
         <defs>
           <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
             <path d="M0,0 L10,5 L0,10 z" style={{ fill: 'var(--muted-foreground)' }} />
@@ -173,7 +175,7 @@ export function ArchDiagram({ sel, onSelect, live }: { sel: string; onSelect: (l
           <text x={26} y={13} style={{ fill: 'var(--foreground)', fontSize: 13, fontWeight: 600 }}>Snowflake account · MEMBER_360</text>
           <text x={26} y={30} style={{ fill: 'var(--muted-foreground)', fontSize: 10.5 }}>one copy of the data · Iceberg files are read in place, never exported</text>
         </g>
-        <text x={370} y={TOP + 36} textAnchor="middle" style={{ fill: 'var(--muted-foreground)', fontSize: 10, letterSpacing: 1 }}>DYNAMIC TABLES · 1-MINUTE LAG</text>
+        <text x={302} y={TOP + 36} textAnchor="middle" style={{ fill: 'var(--muted-foreground)', fontSize: 10, letterSpacing: 1 }}>DYNAMIC TABLES · 1-MINUTE LAG</text>
 
         {/* Data products block */}
         <rect x={PB.x} y={PB.y} width={PB.w} height={PB.h} rx={12} style={{ fill: 'var(--background)', stroke: C.prod }} strokeWidth={1.4} />
@@ -202,10 +204,10 @@ export function ArchDiagram({ sel, onSelect, live }: { sel: string; onSelect: (l
         <text x={840} y={104} textAnchor="middle" style={{ fill: C.ice, fontSize: 9.5, fontWeight: 600 }}>same Iceberg files, read in place</text>
 
         {/* Boxes */}
-        {[...SOURCES, LAND, IDENTITY, CORE, ...DERIVED, AI, SERVE, ...CONSUMERS].map((n) => <Box key={n.id} n={n} active={n.layer === sel} onSelect={onSelect} />)}
+        {[...SOURCES, LAND, IDENTITY, AIENG, CORE, ...DERIVED, CTX, ...CONSUMERS].map((n) => <Box key={n.id} n={n} active={n.layer === sel} onSelect={onSelect} />)}
 
         {/* Approval gate on the agent -> Salesforce path */}
-        <g transform={`translate(1168,${ROW(3) + 40})`}>
+        <g transform={`translate(1168,${ROW(3) - 2})`}>
           <rect x={-46} y={-10} width={58} height={20} rx={10} style={{ fill: 'var(--card)', stroke: C.sf }} />
           <text x={-17} y={4} textAnchor="middle" style={{ fill: C.sf, fontSize: 9.5, fontWeight: 600 }}>approve</text>
         </g>

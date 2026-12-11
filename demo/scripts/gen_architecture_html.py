@@ -36,6 +36,12 @@ LAYERS = [
         "#29B5E8",
     ),
     (
+        "AI-powered data engineering",
+        "AI_TRANSCRIBE (calls, video), AI_PARSE_DOCUMENT, AI_EXTRACT, AI_COMPLETE signals, AI_MULTI_EMBED video clips",
+        "snowflake_cortex",
+        "#7D44CF",
+    ),
+    (
         "Core data product",
         "13 Iceberg dynamic tables, SCD2 + bitemporal; SV_MEMBER_360_CORE; contract + 12 DQ checks",
         "iceberg_tables",
@@ -45,20 +51,18 @@ LAYERS = [
         "Derived data products",
         "Care management, utilization management, Stars: a semantic view, agent and skill each",
         "view",
-        "#7D44CF",
+        "#29B5E8",
     ),
     (
-        "AI context",
-        "AI_TRANSCRIBE, AI_PARSE_DOCUMENT, AI_EXTRACT, Cortex Search, member timeline",
-        "snowflake_cortex",
-        "#7D44CF",
+        "Context layer",
+        "Semantic views, Cortex Search (member evidence, policies), Business ontology (Cortex Sense), member timeline",
+        "view",
+        "#1A8A4A",
     ),
-    ("Serve fast", "APP.* clustered dynamic tables on an interactive warehouse", "interactive_warehouse", "#1A8A4A"),
 ]
 CONSUMERS = [
     ("Member 360 app", "Snowflake App Runtime (Next.js)", "snowflake_native_app"),
     ("Cortex Agents", "care, UM, Stars, steward, front door", "snowflake_cortex"),
-    ("Semantic views", "core + 3 division views", "view"),
     ("Salesforce via MCP", "approved Tasks and Cases", "3rd_party_apps"),
     ("Other engines", "Spark, Trino via Horizon Iceberg", "iceberg"),
     ("Internal Marketplace", "data product + contract", "snowflake_marketplace"),
@@ -74,8 +78,9 @@ GOVERNANCE = [
 PIPELINE = [
     ("Land", "Every source lands as received, streaming and batch, plus files on stages."),
     ("Master", "Records match into one golden member ID; uncertain matches go to a steward."),
+    ("Engineer with AI", "Cortex AI functions turn calls, faxes and video into rows: text, fields, risk signals, clip embeddings."),
     ("Productize", "Core Iceberg product with full history; divisions derive from it, never copy."),
-    ("Enrich", "AI turns calls, faxes and video into signals and actions on one timeline."),
+    ("Add context", "Semantic views, Cortex Search and the business ontology give agents one meaning of the data."),
     ("Use", "App, agents, Salesforce and other engines, all under the same policies."),
 ]
 METRICS = [
@@ -159,7 +164,7 @@ h2{{font-size:18px;font-weight:700;color:var(--sf-dk2);margin:30px 0 12px}}
 .govband{{margin-top:12px;border:1px solid var(--sf-green);border-radius:10px;padding:10px;background:#E8FBF0}}
 .govband h4{{margin:0 0 8px;font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--sf-green)}}
 .govgrid{{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}}.gov{{margin:0}}
-.pipeline{{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}}
+.pipeline{{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}}
 .step{{background:#fff;border:1px solid var(--sf-border);border-radius:10px;padding:14px;box-shadow:var(--card-shadow)}}
 .num{{width:32px;height:32px;border-radius:50%;background:var(--sf-dk2);color:#fff;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center}}
 .step:nth-child(2) .num,.step:nth-child(4) .num{{background:var(--sf-blue)}}.step:nth-child(3) .num{{background:var(--sf-violet)}}
