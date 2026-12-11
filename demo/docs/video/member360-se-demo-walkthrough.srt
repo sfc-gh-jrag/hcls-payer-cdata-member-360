@@ -1,0 +1,178 @@
+1
+00:00:00,800 --> 00:00:07,695
+This walkthrough shows you how to demo Member
+360 once it's installed, in about five minutes.
+
+2
+00:00:08,045 --> 00:00:16,800
+Before every demo, glance at the header. Refresh tells you whether
+the data is current, and Reset clears earlier scenario events.
+
+3
+00:00:17,150 --> 00:00:25,709
+Fifteen minutes before you start, resume the interactive warehouse
+and open Maria once, so her brief and actions are already warm.
+
+4
+00:00:26,059 --> 00:00:31,882
+Open on the Architecture tab and tell the
+story. Every source lands in Snowflake,
+
+5
+00:00:31,882 --> 00:00:39,183
+identities resolve to one golden member, and core
+and derived data products feed the AI context.
+
+6
+00:00:39,533 --> 00:00:47,205
+Point out that one set of Horizon policies governs every
+layer, and other engines read the same Iceberg files.
+
+7
+00:00:47,555 --> 00:00:54,097
+Now open Activate Data and pick Maria
+Lopez, a diabetic member with a refill gap.
+
+8
+00:00:54,447 --> 00:01:03,784
+Her golden record links three source systems. The brief at the top is
+written by AI over the governed record, for the role you're viewing as.
+
+9
+00:01:04,134 --> 00:01:11,393
+Every panel shows the role and the warehouse that served
+it, and how long it took, so the audience can see it's live.
+
+10
+00:01:11,743 --> 00:01:21,414
+Scroll to the timeline: claims, pharmacy, labs, care gaps and calls
+on one view. Switch to six months, and the refill gap is obvious.
+
+11
+00:01:21,764 --> 00:01:26,153
+Click the call on the timeline, and play a few seconds of the recording.
+
+12
+00:01:26,703 --> 00:01:33,303
+[Call recording] "I noticed your Metformin refill is a few weeks late..."
+
+13
+00:01:33,303 --> 00:01:40,422
+Then show what AI took from it. The transcript, the risk
+and the social barriers were never typed in by anyone.
+
+14
+00:01:40,772 --> 00:01:49,228
+Next, turn on Live mode. It streams a new event every twenty
+seconds, and each one pulses onto the timeline within about a minute.
+
+15
+00:01:49,578 --> 00:01:58,916
+When you want a specific moment, like a hospital admit or a faxed
+authorization, run one of the scripted scenarios from SQL instead.
+
+16
+00:01:59,266 --> 00:02:08,948
+Switch to the data steward, on the Govern tab. A portal sign-up as
+Maria Lopez-Diaz is waiting for review, with a score for every field.
+
+17
+00:02:09,298 --> 00:02:16,120
+Click Link. The record joins Maria's golden ID
+within a minute, and the decision is kept for audit.
+
+18
+00:02:16,470 --> 00:02:25,084
+Switch back to the care manager and open Enable Insights and
+Actions for James Carter, who was just discharged with heart failure.
+
+19
+00:02:25,434 --> 00:02:33,598
+Next best actions are already proposed from his record, each
+with its evidence. Nothing happens until a person decides.
+
+20
+00:02:33,948 --> 00:02:40,896
+Click the agent button on an action and give it a comment,
+like make it a nurse call within forty-eight hours.
+
+21
+00:02:41,246 --> 00:02:46,328
+The agent rewrites the action as revision
+two, and keeps the earlier version.
+
+22
+00:02:46,678 --> 00:02:55,098
+Approve it. With Salesforce connected it becomes a task under
+the approver's own login; here it's recorded in the action log.
+
+23
+00:02:55,448 --> 00:02:59,495
+Then ask the care management
+agent what changed in the last seven
+
+24
+00:02:59,495 --> 00:03:04,566
+days. It knows which member you're
+on, and shows its reasoning as it works.
+
+25
+00:03:04,916 --> 00:03:13,113
+In a few seconds you have a briefing: today's emergency
+visit, a rising BNP, and the pended home health request.
+
+26
+00:03:13,463 --> 00:03:19,962
+If an answer is slow, keep talking or move on. The
+pane keeps streaming, and you can come back to it.
+
+27
+00:03:20,312 --> 00:03:28,680
+Now the governance moment. Open Robert Nguyen as the care
+manager. His substance use treatment records are simply not there.
+
+28
+00:03:29,030 --> 00:03:39,644
+Switch to the UM clinician, and they appear. That's 42 CFR Part
+2, enforced by a row access policy in Snowflake, not by the app.
+
+29
+00:03:39,994 --> 00:03:44,331
+Switch to the quality analyst. Names
+and addresses are masked, birth
+
+30
+00:03:44,331 --> 00:03:49,450
+dates show the year only, and only
+Medicare Advantage members are visible.
+
+31
+00:03:49,800 --> 00:03:57,315
+Open Govern and Transform to show all six roles side
+by side, running the same query for the same member.
+
+32
+00:03:57,665 --> 00:04:05,019
+Below that are the policies, the quality scorecard and the
+published data contract, all read live from the account.
+
+33
+00:04:05,369 --> 00:04:12,692
+Make the point that these policies travel with the data,
+into semantic views, agents and other Iceberg engines.
+
+34
+00:04:13,042 --> 00:04:20,447
+Close on the architecture: one product, built once,
+governed once, and used by every team and every tool.
+
+35
+00:04:20,797 --> 00:04:28,820
+If someone asks whether the data is real: it's synthetic, and
+the history moves forward so it always leads up to today.
+
+36
+00:04:29,170 --> 00:04:37,387
+After the demo, run ./install.sh pause to stop compute
+until next time, and click Refresh before the next one.
+

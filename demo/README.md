@@ -6,16 +6,10 @@ calls, faxes and telehealth video in open Iceberg tables, turns the unstructured
 Cortex AI, and serves it all to people, agents and other systems under one set of governance policies.
 All member data is synthetic and fictional (Keystone Health Plan, Pennsylvania).
 
-```
- Sources                 Snowflake account (MEMBER_360)                                     Consumers
- claims, Rx, labs  ─┐   ┌────────────────────────────────────────────────────────────┐   ┌─ Member 360 app (App Runtime)
- ADT stream        ─┤   │ Land ─► Master identity ─► Data products ─► AI context ─► Serve │   ├─ Cortex Agents (care, UM, Stars)
- calls, faxes,     ─┤──►│        (golden ID)       core (Iceberg)   transcribe,   fast   │──►├─ Semantic views
- video             ─┤   │                          + 3 derived      extract,             │   ├─ Salesforce via MCP (optional)
- CRM, portal       ─┤   │                                           search               │   ├─ Other engines (Iceberg)
- lakehouse Iceberg ─┘   │ Horizon: tag masking, 42 CFR Part 2 and LOB row access, DMFs  │   └─ Internal Marketplace
-                        └────────────────────────────────────────────────────────────┘
-```
+![Member 360 reference architecture](docs/architecture.png)
+
+The diagram is also available as a self-contained page, [docs/architecture.html](docs/architecture.html) (download
+and open it in a browser), and as a live, animated view on the app's **Architecture** tab.
 
 ## Quickstart (about 15 minutes, mostly waiting)
 
@@ -59,6 +53,12 @@ confirmations. `./install.sh --help` lists everything.
 
 ## The demo
 
+**New to it? Watch [the 5-minute SE walkthrough](docs/video/member360-se-demo-walkthrough.mp4) first**
+([captions](docs/video/member360-se-demo-walkthrough.srt)). It is recorded from an installed app and shows what to click
+and what to say in each scene, in the order of [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md).
+
+[![SE demo walkthrough video](docs/video/walkthrough-poster.png)](docs/video/member360-se-demo-walkthrough.mp4)
+
 Four storyline members carry the story, each with 24 months of history across every timeline lane:
 
 | Member | Profile | What to show |
@@ -88,6 +88,7 @@ To rehearse for a specific day, pass `--as-of 2027-12-15` to install or refresh.
 ## Docs
 
 - **[docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md): how to demo this to a customer.** The story, a prep checklist, persona matrix, scene-by-scene clicks and talk track, 15/30/45-minute cuts, questions to expect, and recovery.
+- [docs/video/member360-se-demo-walkthrough.mp4](docs/video/member360-se-demo-walkthrough.mp4): the 5-minute narrated walkthrough of the installed app (captions burned in; `.srt` alongside)
 - [docs/QUICKSTART.md](docs/QUICKSTART.md): the install step by step, with what each step creates
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): layers, objects, data flow, Iceberg, who runs as whom; [docs/architecture.html](docs/architecture.html) is a one-page branded diagram for slides and briefs
 - [docs/CUSTOMIZE.md](docs/CUSTOMIZE.md): your own data, Salesforce, models, personas, and the path to production

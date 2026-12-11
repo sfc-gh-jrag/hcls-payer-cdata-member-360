@@ -190,6 +190,26 @@ This is a reference solution and demo, not a certified clinical product.</footer
 """
     pathlib.Path(a.out).write_text(page, encoding="utf-8")
     print(f"wrote {a.out} ({len(page) // 1024} KB)")
+    # GitHub shows .html as source, so also write a PNG that renders inline in README and docs
+    try:
+        import asyncio
+
+        from playwright.async_api import async_playwright
+
+        async def snap():
+            async with async_playwright() as p:
+                b = await p.chromium.launch()
+                pg = await b.new_page(viewport={"width": 1400, "height": 900}, device_scale_factor=2)
+                await pg.goto(pathlib.Path(a.out).resolve().as_uri())
+                await pg.wait_for_timeout(500)
+                png = pathlib.Path(a.out).with_suffix(".png")
+                await pg.screenshot(path=str(png), full_page=True)
+                await b.close()
+                print(f"wrote {png}")
+
+        asyncio.run(snap())
+    except ImportError:
+        print("playwright not installed: skipped architecture.png (pip install playwright && playwright install chromium)")
 
 
 if __name__ == "__main__":

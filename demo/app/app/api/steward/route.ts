@@ -12,8 +12,10 @@ export async function GET(request: Request) {
            FROM MEMBER_360.APP.STEWARD_QUEUE WHERE DECISION = 'STEWARD_REVIEW'
           ORDER BY IFF(SOURCE_SYSTEM = 'PORTAL', 0, 1), MATCH_SCORE DESC LIMIT 25`);
       const [count] = await query(`SELECT COUNT(*) N FROM MEMBER_360.APP.STEWARD_QUEUE WHERE DECISION = 'STEWARD_REVIEW'`);
+      // DECIDED_TS is TIMESTAMP_NTZ written in the session time zone; send it with its offset so "3 min ago" is right
       const decided = await query(
-        `SELECT SOURCE_KEY, CANDIDATE_GOLDEN_ID, DECISION, STEWARD, REASON, DECIDED_TS
+        `SELECT SOURCE_KEY, CANDIDATE_GOLDEN_ID, DECISION, STEWARD, REASON,
+                TO_VARCHAR(DECIDED_TS::TIMESTAMP_LTZ, 'YYYY-MM-DD"T"HH24:MI:SS.FF3TZH:TZM') DECIDED_TS
            FROM MEMBER_360.APP.STEWARD_QUEUE WHERE DECISION <> 'STEWARD_REVIEW' ORDER BY DECIDED_TS DESC LIMIT 10`);
       return { pending, total: Number(count?.N ?? 0), decided };
     }, modeFrom(url));

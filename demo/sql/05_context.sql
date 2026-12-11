@@ -28,13 +28,18 @@ WITH src AS (
  SELECT MEMBER_ID, MODALITY SOURCE_MODALITY, RELATIVE_PATH SOURCE_REF, DOC_DT EVIDENCE_DT, TRANSCRIPT_TEXT TXT, IS_PART2 FROM MEMBER_360.CORE.MEDIA_TRANSCRIPT
  UNION ALL SELECT MEMBER_ID, 'DOCUMENT', RELATIVE_PATH, DOC_DT, DOC_TEXT, IS_PART2 FROM MEMBER_360.CORE.DOC_TEXT)
 SELECT MEMBER_ID, SOURCE_MODALITY, SOURCE_REF, EVIDENCE_DT, IS_PART2,
- AI_EXTRACT(text => TXT, responseFormat => {
-  'sdoh_barriers':'Social barriers mentioned (transportation, pharmacy access, living alone, employment, caregiver), comma separated, or NONE',
-  'clinical_risk':'Most important clinical risk signal in one short phrase',
-  'risk_level':'Overall risk: HIGH, MEDIUM or LOW',
-  'next_best_action':'Single most useful next action for a health plan care team, one sentence'}):response R,
+ -- AI_COMPLETE with a JSON schema, not AI_EXTRACT: risk level and clinical risk are judgements, and AI_EXTRACT
+ -- only returns facts stated in the text (it answered "None" for most calls and videos)
+ AI_COMPLETE(model => 'claude-sonnet-4-5',
+  prompt => 'You read health plan member evidence (a call transcript, visit video transcript or document) and assess it for a care team. Evidence:\n' || TXT,
+  response_format => {'type':'json','schema':{'type':'object','properties':{
+   'sdoh_barriers':{'type':'string','description':'Social barriers mentioned (transportation, pharmacy access, cost, living alone, employment, caregiver), comma separated, or NONE'},
+   'clinical_risk':{'type':'string','description':'Most important clinical risk signal in one short phrase'},
+   'risk_level':{'type':'string','enum':['HIGH','MEDIUM','LOW']},
+   'next_best_action':{'type':'string','description':'Single most useful next action for a health plan care team, one sentence'}},
+   'required':['sdoh_barriers','clinical_risk','risk_level','next_best_action']}}) R,
  R:sdoh_barriers::STRING SDOH_BARRIERS, R:clinical_risk::STRING CLINICAL_RISK, R:risk_level::STRING RISK_LEVEL, R:next_best_action::STRING NEXT_BEST_ACTION,
- CURRENT_TIMESTAMP() AS_OF_TS, 'AI_EXTRACT' MODEL_VERSION
+ CURRENT_TIMESTAMP() AS_OF_TS, 'AI_COMPLETE claude-sonnet-4-5'::VARCHAR(64) MODEL_VERSION
 FROM src;
 
 -- Cortex Search: one member-evidence service (all modalities, filter by MEMBER_ID / IS_PART2) + policies

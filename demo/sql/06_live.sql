@@ -63,12 +63,16 @@ BEGIN
     SELECT MEMBER_ID, MODALITY SOURCE_MODALITY, RELATIVE_PATH SOURCE_REF, DOC_DT EVIDENCE_DT, TRANSCRIPT_TEXT TXT, IS_PART2 FROM MEMBER_360.CORE.MEDIA_TRANSCRIPT WHERE RELATIVE_PATH = :P_PATH
     UNION ALL SELECT MEMBER_ID, 'DOCUMENT', RELATIVE_PATH, DOC_DT, DOC_TEXT, IS_PART2 FROM MEMBER_360.CORE.DOC_TEXT WHERE RELATIVE_PATH = :P_PATH)
   SELECT MEMBER_ID, SOURCE_MODALITY, SOURCE_REF, EVIDENCE_DT, IS_PART2,
-    AI_EXTRACT(text => TXT, responseFormat => {
-      'sdoh_barriers':'Social barriers mentioned (transportation, pharmacy access, living alone, employment, caregiver), comma separated, or NONE',
-      'clinical_risk':'Most important clinical risk signal in one short phrase',
-      'risk_level':'Overall risk: HIGH, MEDIUM or LOW',
-      'next_best_action':'Single most useful next action for a health plan care team, one sentence'}):response R,
-    R:sdoh_barriers::STRING, R:clinical_risk::STRING, R:risk_level::STRING, R:next_best_action::STRING, CURRENT_TIMESTAMP(), 'AI_EXTRACT'
+    -- Same assessment as 05_context.sql (AI_COMPLETE with a JSON schema)
+    AI_COMPLETE(model => 'claude-sonnet-4-5',
+      prompt => 'You read health plan member evidence (a call transcript, visit video transcript or document) and assess it for a care team. Evidence:\n' || TXT,
+      response_format => {'type':'json','schema':{'type':'object','properties':{
+        'sdoh_barriers':{'type':'string','description':'Social barriers mentioned (transportation, pharmacy access, cost, living alone, employment, caregiver), comma separated, or NONE'},
+        'clinical_risk':{'type':'string','description':'Most important clinical risk signal in one short phrase'},
+        'risk_level':{'type':'string','enum':['HIGH','MEDIUM','LOW']},
+        'next_best_action':{'type':'string','description':'Single most useful next action for a health plan care team, one sentence'}},
+        'required':['sdoh_barriers','clinical_risk','risk_level','next_best_action']}}) R,
+    R:sdoh_barriers::STRING, R:clinical_risk::STRING, R:risk_level::STRING, R:next_best_action::STRING, CURRENT_TIMESTAMP(), 'AI_COMPLETE claude-sonnet-4-5'
   FROM src;
   IF (modality = 'VIDEO') THEN
     DELETE FROM MEMBER_360.CORE.VIDEO_SEGMENT WHERE RELATIVE_PATH = :P_PATH;
@@ -149,13 +153,15 @@ BEGIN
 END;
 $$;
 
--- Steward action used in S5 (approve / reject a pending link)
+-- Steward action used in S5 (approve / reject a pending link). In persona mode the app's service user acts under the
+-- steward role, so record the role (the app shows it as the persona); in caller mode, the signed-in user
 CREATE OR REPLACE PROCEDURE MEMBER_360.ADMIN.STEWARD_DECIDE(P_SOURCE_KEY STRING, P_DECISION STRING, P_REASON STRING)
 RETURNS STRING LANGUAGE SQL EXECUTE AS CALLER AS
 $$
 BEGIN
   INSERT INTO MEMBER_360.IDENTITY.STEWARD_DECISION (SOURCE_KEY, CANDIDATE_GOLDEN_ID, DECISION, STEWARD, REASON)
-    SELECT SOURCE_KEY, CANDIDATE_GOLDEN_ID, :P_DECISION, CURRENT_USER(), :P_REASON FROM MEMBER_360.IDENTITY.MATCH_DECISION WHERE SOURCE_KEY = :P_SOURCE_KEY;
+    SELECT SOURCE_KEY, CANDIDATE_GOLDEN_ID, :P_DECISION, IFF(CURRENT_USER() ILIKE 'MANAGED_SERVICE%', CURRENT_ROLE(), CURRENT_USER()), :P_REASON
+      FROM MEMBER_360.IDENTITY.MATCH_DECISION WHERE SOURCE_KEY = :P_SOURCE_KEY;
   RETURN :P_SOURCE_KEY || ' -> ' || :P_DECISION;
 END;
 $$;

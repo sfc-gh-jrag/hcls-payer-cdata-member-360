@@ -4,6 +4,9 @@ How to demo Member 360 to a health plan audience: the story, how to prepare, wha
 recover if something misbehaves. Everything here uses the four storyline members and the scripted scenarios
 that `install.sh` creates.
 
+Watch [the 5-minute SE walkthrough](video/member360-se-demo-walkthrough.mp4) first: it follows the scenes below on an
+installed app, with the clicks and the talk track for each.
+
 ## The story in one minute
 
 A health plan knows a lot about each member, but it is scattered: claims in one system, pharmacy in another,

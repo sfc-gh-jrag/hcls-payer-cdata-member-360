@@ -1,5 +1,7 @@
 # Architecture
 
+![Member 360 reference architecture](architecture.png)
+
 Member 360 is one Snowflake database, `MEMBER_360`, organized as a data product: a shared core that every
 division uses, derived products per division, and an operating layer that governs and serves it. Data moves
 left to right through dynamic tables with a 1-minute target lag, so a new event reaches the app in about a

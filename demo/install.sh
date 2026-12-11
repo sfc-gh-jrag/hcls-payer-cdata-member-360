@@ -277,6 +277,9 @@ if [[ $ONLY_APP == 0 ]]; then
   run_sql "$ROOT/sql/14_app_grants.sql"
 
   step "Demo clock: move the synthetic history to ${AS_OF:-today}"
+  # A re-install rewinds the clock to the base date; clear scenario and live rows left by an earlier run first
+  # (they already carry current dates and would otherwise be pushed into the future by the shift)
+  scalar "CALL MEMBER_360.ADMIN.RESET_DEMO()" >/dev/null
   CLOCK="$(scalar "CALL MEMBER_360.ADMIN.REFRESH_DEMO_DATA('$AS_OF')")"
   [[ "$CLOCK" == *'"status":"error"'* || -z "$CLOCK" ]] && die "demo clock refresh failed: ${CLOCK:-no response}. Re-run: ./install.sh refresh -c $CONN"
   ok "$(python3 -c 'import json,sys; r=json.loads(sys.argv[1]); print("history now runs through " + r.get("to", r.get("dataThrough", "?")) + (" (moved %s days)" % r["shiftedDays"] if r.get("shiftedDays") else ""))' "$CLOCK" 2>/dev/null || echo "$CLOCK")"

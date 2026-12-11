@@ -5,6 +5,7 @@ import { api, str, useAppState, useServed, withScope, type Row } from '@/compone
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatRelative } from '@/lib/format';
+import { actorLabel } from '@/lib/personas';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Check, Split } from 'lucide-react';
@@ -75,7 +76,7 @@ export function StewardView() {
           </ul>
           {q.data.data.pending.length > 6 ? (
             <button type="button" onClick={() => setShowAll((v) => !v)} className="text-sm text-primary hover:underline">
-              {showAll ? 'Show fewer' : `Show all ${q.data.data.pending.length} awaiting review`}
+              {showAll ? 'Show fewer' : `Show the top ${q.data.data.pending.length} of ${q.data.data.total}`}
             </button>
           ) : null}
           {decide.error ? <p role="alert" className="text-sm text-destructive">{decide.error.message}</p> : null}
@@ -84,7 +85,7 @@ export function StewardView() {
               <h2 className="mb-2 font-display text-lg font-semibold">Recent decisions</h2>
               <ul className="space-y-1 text-sm">
                 {q.data.data.decided.map((d) => (
-                  <li key={str(d.SOURCE_KEY)}>{str(d.SOURCE_KEY)} → {str(d.CANDIDATE_GOLDEN_ID)} · <span className="font-medium">{str(d.DECISION).replace('STEWARD_', '').toLowerCase()}</span> <span className="text-muted-foreground">by {str(d.STEWARD)} {formatRelative(str(d.DECIDED_TS))}: {str(d.REASON)}</span></li>
+                  <li key={str(d.SOURCE_KEY)}>{str(d.SOURCE_KEY)} → {str(d.CANDIDATE_GOLDEN_ID)} · <span className="font-medium">{str(d.DECISION).replace('STEWARD_', '').toLowerCase()}</span> <span className="text-muted-foreground">by {actorLabel(str(d.STEWARD))} {formatRelative(str(d.DECIDED_TS))}: {str(d.REASON)}</span></li>
                 ))}
               </ul>
             </section>

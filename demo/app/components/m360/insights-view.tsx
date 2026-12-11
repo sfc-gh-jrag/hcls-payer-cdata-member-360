@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDate } from '@/lib/format';
-import { personaById } from '@/lib/personas';
+import { actorLabel, personaById } from '@/lib/personas';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Bot, Check, Cloud, Loader2, Pencil, Target, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -107,7 +107,7 @@ function ActionCard({ a }: { a: Row }) {
         <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{str(a.ACTION_TYPE).replaceAll('_', ' ').toLowerCase()}</span>
         <ChannelBadge a={a} />
         <span className="ml-auto text-[10px] text-muted-foreground">
-          {pending ? 'Proposed · awaiting decision' : `${str(a.STATUS).toLowerCase()} by ${str(a.DECIDED_BY)}`}{rev > 1 ? ` · revision ${rev}` : ''}
+          {pending ? 'Proposed · awaiting decision' : `${str(a.STATUS).toLowerCase()} by ${actorLabel(str(a.DECIDED_BY))}`}{rev > 1 ? ` · revision ${rev}` : ''}
         </span>
       </div>
       <p className="font-semibold leading-snug">{str(a.DETAILS)}</p>

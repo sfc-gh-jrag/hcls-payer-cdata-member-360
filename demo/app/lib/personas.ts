@@ -26,6 +26,12 @@ export function personaById(id: string | null | undefined): Persona {
   return PERSONAS.find((p) => p.id === id) ?? PERSONAS.find((p) => p.id === DEFAULT_PERSONA)!;
 }
 
+/** Who did something, for display: a persona role becomes "Kevin L. (Data steward)"; a user name is shown as is. */
+export function actorLabel(actor: string): string {
+  const p = PERSONAS.find((x) => x.role === actor.toUpperCase());
+  return p ? `${p.person} (${p.label.toLowerCase()})` : actor;
+}
+
 export const STORYLINE = [
   { id: 'M-100482', name: 'Maria Lopez', hook: 'Refill gap, call audio' },
   { id: 'M-221940', name: 'James Carter', hook: 'Heart failure discharge' },
