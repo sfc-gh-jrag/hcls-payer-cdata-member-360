@@ -13,3 +13,5 @@ app/.next/
 app/output/
 app/tsconfig.tsbuildinfo
 app/snowflake.log
+.build/
+config.env

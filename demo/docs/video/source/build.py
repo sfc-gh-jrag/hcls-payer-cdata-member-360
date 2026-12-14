@@ -23,7 +23,7 @@ W = Path(__file__).resolve().parent
 SHOTS = W / 'shots'
 OUT = W / 'out'
 OUT.mkdir(exist_ok=True)
-REPO = Path.home() / 'Library/CloudStorage/GoogleDrive-jeevan.rag@snowflake.com/My Drive/2_Usecases/Member360/hcls-payer-cdata-member-360/demo'
+REPO = W.parents[2]   # demo/ (this file is demo/docs/video/source/build.py)
 CALL_AUDIO = REPO / 'assets/audio/CALL_M-100482_2026-11-18.mp3'
 LOGO = REPO / 'app/public/brand/snowflake.png'   # official Snowflake logo file shipped with the app
 

@@ -11,7 +11,7 @@ export function ServedTag({ servedBy }: { servedBy: ServedBy }) {
       title={`Answered by role ${servedBy.role} on ${servedBy.warehouse} (${servedBy.mode === 'caller' ? "caller's rights" : 'persona role'})`}
     >
       <span className="h-1.5 w-1.5 rounded-full" style={{ background: interactive ? 'var(--accent-blue)' : 'var(--muted-foreground)' }} />
-      {servedBy.role.replace('M360_', '').toLowerCase().replaceAll('_', ' ')} · {interactive ? 'interactive' : servedBy.warehouse.replace('M360_', '').replace('_WH', '').toLowerCase()} · {servedBy.ms} ms
+      {servedBy.role.replace(/^[A-Z0-9]+_/, '').toLowerCase().replaceAll('_', ' ')} · {interactive ? 'interactive' : servedBy.warehouse.replace(/^[A-Z0-9]+_/, '').replace('_WH', '').toLowerCase()} · {servedBy.ms} ms
     </span>
   );
 }

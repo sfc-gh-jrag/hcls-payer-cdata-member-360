@@ -30,8 +30,8 @@ same command again. Logs go to `.deploy-logs/`. Using Cortex Code? Point it at t
 | | |
 |---|---|
 | Snowflake | One account with Cortex AI functions (`AI_TRANSCRIBE`, `AI_PARSE_DOCUMENT`, `AI_EXTRACT`, `AI_COMPLETE`, `AI_MULTI_EMBED`), Cortex Search, Cortex Agents, Snowflake-managed Iceberg tables, interactive warehouses and Snowflake App Runtime. Built and tested on AWS US West 2; in other regions the installer offers to turn on cross-region inference. |
-| Snowflake access | A user who can use `ACCOUNTADMIN` (or set `ADMIN_ROLE`). The installer creates its own roles; the app is owned by `M360_ADMIN`. |
-| Your machine | Snowflake CLI 3.14+ (`pip install snowflake-cli`) and Python 3.9+. No Node.js: the app builds on Snowflake. |
+| Snowflake access | A user who can use `ACCOUNTADMIN`, or a role with the privileges in [Least-privilege install](#least-privilege-install) (`--admin-role`). The installer creates its own roles; the app is owned by `<prefix>_ADMIN`. |
+| Your machine | Snowflake CLI 3.14+ (`pip install snowflake-cli`), Python 3.9+, `rsync` and `perl` (preinstalled on macOS and Linux). No Node.js: the app builds on Snowflake. |
 | Optional | An external Salesforce MCP server in the account, for **Approve & send** to Salesforce (see [docs/CUSTOMIZE.md](docs/CUSTOMIZE.md#salesforce)). |
 
 ## Everyday commands
@@ -45,11 +45,49 @@ same command again. Logs go to `.deploy-logs/`. Using Cortex Code? Point it at t
 | `./install.sh refresh -c <conn> [--as-of YYYY-MM-DD]` | Move every date so the history leads up to today (or the given day); clears nothing (same as **Refresh** in the app). See [Keeping the data current](#keeping-the-data-current) |
 | `./install.sh pause` / `resume -c <conn>` | Suspend everything between demos so you pay for storage only, then bring it back (resume within 1 day) |
 | `./install.sh -c <conn> --only-app` | Redeploy only the app |
-| `./install.sh uninstall -c <conn>` | Drop everything the installer created and nothing else. Asks you to confirm |
+| `./install.sh uninstall -c <conn>` | Drop what the installer created and nothing else: objects without the installer's `Member360` comment marker are kept. Asks you to confirm |
 
 Options: `--user <name>` grants the demo roles to another presenter; `--sf-mcp-server`, `--sf-integration`,
 `--sf-org-url` connect Salesforce; `--with-cowork` adds a Member 360 profile to Snowflake CoWork; `-y` skips
 confirmations. `./install.sh --help` lists everything.
+
+## Configuration
+
+Every name is a setting, so you can install into any account, and run two copies side by side, without editing code.
+Set them with flags, environment variables, or `config.env` (copy [config.env.template](config.env.template); it is
+git-ignored). Flags win over environment variables, which win over `config.env`.
+
+| Flag | Variable | Default | What it sets |
+|---|---|---|---|
+| `-c` | `SNOW_CONNECTION` | *(required)* | snow CLI connection |
+| `-d` | `M360_DATABASE` | `MEMBER_360` | Database for all data, agents and the app |
+| `-p` | `M360_PREFIX` | `M360` | Prefix for the 5 warehouses, 7 roles and resource monitor (`M360_APP_WH`, `M360_ADMIN`, ...) |
+| `--admin-role` | `ADMIN_ROLE` | `ACCOUNTADMIN` | Role that runs the install |
+| `--no-cost-controls` | `M360_COST_CONTROLS=0` | on | Skip the resource monitor (100 credits/month) and budget (150 credits) |
+| `-u` | `DEMO_USER` | connection's user | Presenter who gets the demo roles |
+
+For example, a second copy: `./install.sh -c <conn> -d MEMBER_360_QA -p M360QA`. Remove it with the same flags:
+`./install.sh uninstall -c <conn> -d MEMBER_360_QA -p M360QA`.
+
+The source files keep the default names. Before running anything, the installer copies `sql/`, `agents/` and `app/` to
+`.build/` and replaces the whole words `MEMBER_360` and `M360_` with your settings, so the defaults install exactly
+what is in the repo.
+
+### Least-privilege install
+
+`ACCOUNTADMIN` is not needed at runtime: the app runs as `<prefix>_ADMIN` and the personas. To install without it, give
+a role these account privileges and pass `--admin-role <role>`:
+
+```sql
+GRANT CREATE DATABASE, CREATE WAREHOUSE, CREATE ROLE, MANAGE GRANTS ON ACCOUNT TO ROLE M360_INSTALLER;
+GRANT DATABASE ROLE SNOWFLAKE.CORTEX_USER TO ROLE M360_INSTALLER;
+GRANT IMPORTED PRIVILEGES ON DATABASE SNOWFLAKE TO ROLE M360_INSTALLER;   -- cost views read ACCOUNT_USAGE
+```
+
+Resource monitors can only be created by `ACCOUNTADMIN`, so add `--no-cost-controls` with such a role (or have an admin
+attach a monitor afterwards). `--with-cowork` and the optional internal listing also need `ACCOUNTADMIN`.
+This list is derived from the scripts and has not yet been tested end to end without `ACCOUNTADMIN`; `doctor` and the
+step logs in `.deploy-logs/` name any missing privilege.
 
 ## The demo
 
